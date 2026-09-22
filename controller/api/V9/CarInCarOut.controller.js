@@ -205,85 +205,85 @@ const car_in = async (req, res) => {
   }
 };
 
-const car_subscription = async (req, res) => {
-  try {
-    const schema = Joi.object({
-      vehicle_id: Joi.required(),
-      vehicle_no: Joi.string().required(),
-      mst_id: Joi.required(),
-      no_of_days: Joi.required(),
-      base_amt: Joi.required(),
-      cgst: Joi.required(),
-      sgst: Joi.required(),
-      igst: Joi.required(),
-      paid_amt: Joi.required(),
-      paymode: Joi.required(),
-      gst_flag: Joi.string().valid("Y", "N").required(),
-    });
-    const { error, value } = schema.validate(req.body, { abortEarly: false });
+// const car_subscription = async (req, res) => {
+//   try {
+//     const schema = Joi.object({
+//       vehicle_id: Joi.required(),
+//       vehicle_no: Joi.string().required(),
+//       mst_id: Joi.required(),
+//       no_of_days: Joi.required(),
+//       base_amt: Joi.required(),
+//       cgst: Joi.required(),
+//       sgst: Joi.required(),
+//       igst: Joi.required(),
+//       paid_amt: Joi.required(),
+//       paymode: Joi.required(),
+//       gst_flag: Joi.string().valid("Y", "N").required(),
+//     });
+//     const { error, value } = schema.validate(req.body, { abortEarly: false });
 
-    if (error) {
-      const errors = {};
-      error.details.forEach((detail) => {
-        errors[detail.context.key] = detail.message;
-      });
-      return res.json(sendErrorResponce(null, errors));
-    }
+//     if (error) {
+//       const errors = {};
+//       error.details.forEach((detail) => {
+//         errors[detail.context.key] = detail.message;
+//       });
+//       return res.json(sendErrorResponce(null, errors));
+//     }
 
-    const userData = req.user;
-    let device_id = userData.device_id;
-    let customer_id = userData.customer_id;
-    let user_id = userData.id;
-    let datetime = dateFormat(new Date(), "yyyy-mm-dd HH:MM:ss");
-    let where = `customer_id=${customer_id} AND app_id='${device_id}'`;
-    const md_setting = await db_Select("*", "md_setting", where, null);
+//     const userData = req.user;
+//     let device_id = userData.device_id;
+//     let customer_id = userData.customer_id;
+//     let user_id = userData.id;
+//     let datetime = dateFormat(new Date(), "yyyy-mm-dd HH:MM:ss");
+//     let where = `customer_id=${customer_id} AND app_id='${device_id}'`;
+//     const md_setting = await db_Select("*", "md_setting", where, null);
 
-    if (md_setting.msg.length != 0) {
-      let md_setting_data = md_setting.msg[0];
-      let receipt_number = 1;
+//     if (md_setting.msg.length != 0) {
+//       let md_setting_data = md_setting.msg[0];
+//       let receipt_number = 1;
 
-      if (md_setting_data.dev_mod == "D" || md_setting_data.dev_mod == "R") {
-        console.log("🚗 Device Mode:", md_setting_data.dev_mod);
-        let td_vehicle_in = await vehicle_subscription_in(
-          userData,
-          value.vehicle_id,
-          value.vehicle_no,
-          value.mst_id,
-          value.no_of_days,
-          value.base_amt,
-          value.cgst,
-          value.sgst,
-          value.igst,
-          value.paid_amt,
-          value.paymode,
-          md_setting_data.dev_mod,
-          md_setting_data.parking_entry_type,
-        );
+//       if (md_setting_data.dev_mod == "D" || md_setting_data.dev_mod == "R") {
+//         console.log("🚗 Device Mode:", md_setting_data.dev_mod);
+//         let td_vehicle_in = await vehicle_subscription_in(
+//           userData,
+//           value.vehicle_id,
+//           value.vehicle_no,
+//           value.mst_id,
+//           value.no_of_days,
+//           value.base_amt,
+//           value.cgst,
+//           value.sgst,
+//           value.igst,
+//           value.paid_amt,
+//           value.paymode,
+//           md_setting_data.dev_mod,
+//           md_setting_data.parking_entry_type,
+//         );
 
-        if (td_vehicle_in.td_vehicle_in.suc == 1) {
-          const data = td_vehicle_in.result_data;
-          const status = td_vehicle_in.td_vehicle_in.suc;
-          const msg = td_vehicle_in.td_vehicle_in.msg;
+//         if (td_vehicle_in.td_vehicle_in.suc == 1) {
+//           const data = td_vehicle_in.result_data;
+//           const status = td_vehicle_in.td_vehicle_in.suc;
+//           const msg = td_vehicle_in.td_vehicle_in.msg;
 
-          //res.json(sendOkResponce({ status, msg, data }, null));
-          res.json({
-            status,
-            msg,
-            data,
-          });
-        } else {
-          res.json(sendErrorResponce(null, { message: td_vehicle_in }));
-        }
-      }
-    } else {
-      return res.json(
-        sendErrorResponce(null, { message: "Please set general setting" }),
-      );
-    }
-  } catch (error) {
-    res.json(sendErrorResponce(error));
-  }
-};
+//           //res.json(sendOkResponce({ status, msg, data }, null));
+//           res.json({
+//             status,
+//             msg,
+//             data,
+//           });
+//         } else {
+//           res.json(sendErrorResponce(null, { message: td_vehicle_in }));
+//         }
+//       }
+//     } else {
+//       return res.json(
+//         sendErrorResponce(null, { message: "Please set general setting" }),
+//       );
+//     }
+//   } catch (error) {
+//     res.json(sendErrorResponce(error));
+//   }
+// };
 
 // const monthly_car_in = async (req, res) => {
 //   try {
@@ -391,6 +391,105 @@ const car_subscription = async (req, res) => {
 //     res.json(sendErrorResponce(error));
 //   }
 // };
+
+
+const car_subscription = async (req, res) => {
+  try {
+    const schema = Joi.object({
+      vehicle_id: Joi.required(),
+      vehicle_no: Joi.string().required(),
+      mst_id: Joi.required(),
+      no_of_days: Joi.required(),
+      base_amt: Joi.required(),
+      cgst: Joi.required(),
+      sgst: Joi.required(),
+      igst: Joi.required(),
+      paid_amt: Joi.required(),
+      paymode: Joi.required(),
+      gst_flag: Joi.string().valid("Y", "N").required(),
+    });
+    const { error, value } = schema.validate(req.body, { abortEarly: false });
+
+    if (error) {
+      const errors = {};
+      error.details.forEach((detail) => {
+        errors[detail.context.key] = detail.message;
+      });
+      return res.json(sendErrorResponce(null, errors));
+    }
+
+    const userData = req.user;
+    let device_id = userData.device_id;
+    let customer_id = userData.customer_id;
+    let user_id = userData.id;
+    let datetime = dateFormat(new Date(), "yyyy-mm-dd HH:MM:ss");
+
+    let check_subs_where = `customer_id=${customer_id} AND vehicle_no='${value.vehicle_no}' AND end_date >= CURDATE()`;
+    const check_subscription = await db_Select(
+      "end_date",
+      "td_vehicle_subscription",
+      check_subs_where,
+      "ORDER BY end_date DESC LIMIT 1"
+    );
+
+    if (check_subscription.msg && check_subscription.msg.length > 0) {
+      let max_end_date = check_subscription.msg[0].end_date;
+      return res.json({
+        status: false,
+        msg: `Your subscription for vehicle ${value.vehicle_no} is currently active until ${dateFormat(max_end_date, "dd.mm.yyyy")}.`,
+        data: []
+      });
+    }
+
+    let where = `customer_id=${customer_id} AND app_id='${device_id}'`;
+    const md_setting = await db_Select("*", "md_setting", where, null);
+
+    if (md_setting.msg.length != 0) {
+      let md_setting_data = md_setting.msg[0];
+      let receipt_number = 1;
+
+      if (md_setting_data.dev_mod == "D" || md_setting_data.dev_mod == "R") {
+        console.log("🚗 Device Mode:", md_setting_data.dev_mod);
+        let td_vehicle_in = await vehicle_subscription_in(
+          userData,
+          value.vehicle_id,
+          value.vehicle_no,
+          value.mst_id,
+          value.no_of_days,
+          value.base_amt,
+          value.cgst,
+          value.sgst,
+          value.igst,
+          value.paid_amt,
+          value.paymode,
+          md_setting_data.dev_mod,
+          md_setting_data.parking_entry_type,
+        );
+
+        if (td_vehicle_in.td_vehicle_in.suc == 1) {
+          const data = td_vehicle_in.result_data;
+          const status = td_vehicle_in.td_vehicle_in.suc;
+          const msg = td_vehicle_in.td_vehicle_in.msg;
+
+          //res.json(sendOkResponce({ status, msg, data }, null));
+          res.json({
+            status,
+            msg,
+            data,
+          });
+        } else {
+          res.json(sendErrorResponce(null, { message: td_vehicle_in }));
+        }
+      }
+    } else {
+      return res.json(
+        sendErrorResponce(null, { message: "Please set general setting" }),
+      );
+    }
+  } catch (error) {
+    res.json(sendErrorResponce(error));
+  }
+};
 
 const monthly_car_in = async (req, res) => {
   try {
@@ -1017,6 +1116,89 @@ const car_in_out = async (req, res) => {
   }
 };
 
+const duplicate_car_subscription = async (req, res) => {
+  try {
+    const schema = Joi.object({
+      from_date: Joi.string().required(),
+      to_date: Joi.string().required(),
+      user_id: Joi.string().required(),
+    });
+    const { error, value } = schema.validate(req.body, { abortEarly: false });
+
+    if (error) {
+      const errors = {};
+      error.details.forEach((detail) => {
+        errors[detail.context.key] = detail.message;
+      });
+      return res.json(sendErrorResponce(null, errors));
+    }
+
+    const userData = req.user;
+    let customer_id = userData.customer_id;
+
+    let select = `a.customer_id, a.vehicle_id, b.vehicle_name, a.device_id, a.vehicle_no, a.subscription_type, DATE_FORMAT(a.start_date, '%Y-%m-%d') as start_date, DATE_FORMAT(a.end_date, '%Y-%m-%d') as end_date, a.no_of_days, a.base_amt, a.cgst, a.sgst, a.igst, a.paid_amt, a.pay_mode, a.receipt_no as receipt_number, DATE_FORMAT(a.created_at, '%Y-%m-%d %H:%i:%s') as billing_datetime`;
+    let table_name = "td_vehicle_subscription a, md_vehicle b";
+    let whr = `a.vehicle_id = b.vehicle_id AND a.customer_id = ${customer_id} AND a.user_id_in = '${value.user_id}' AND DATE(a.created_at) BETWEEN '${value.from_date}' AND '${value.to_date}'`;
+
+    let data = await db_Select(select, table_name, whr, null);
+    if (data.suc === 0) {
+      return res.json(sendErrorResponce(null, data.msg));
+    }
+
+    /*
+    let gst_data = await db_Select(
+      "cgst, sgst, igst",
+      "md_gst",
+      `customer_id=${customer_id}`,
+      "ORDER BY gst_id DESC LIMIT 1"
+    );
+    console.log("GST DATA FETCHED:", gst_data);
+    if (gst_data.suc === 0) {
+      return res.json(sendErrorResponce(null, gst_data.msg));
+    }
+
+    let md_cgst = 0, md_sgst = 0, md_igst = 0;
+    if (gst_data.msg && Array.isArray(gst_data.msg) && gst_data.msg.length > 0) {
+      md_cgst = gst_data.msg[0].cgst || 0;
+      md_sgst = gst_data.msg[0].sgst || 0;
+      md_igst = gst_data.msg[0].igst || 0;
+    }
+    */
+
+    if (data.msg && Array.isArray(data.msg) && data.msg.length > 0) {
+      /*
+      const formattedData = data.msg.map((item) => {
+        let gst_flag = "N";
+        let cgst_percent = 0;
+        let sgst_percent = 0;
+        let igst_percent = 0;
+        
+        if (Number(item.cgst) > 0 || Number(item.sgst) > 0 || Number(item.igst) > 0) {
+          gst_flag = "Y";
+          cgst_percent = md_cgst;
+          sgst_percent = md_sgst;
+          igst_percent = md_igst;
+        }
+        return {
+          ...item,
+          gst_flag: gst_flag,
+          cgst_percent: cgst_percent,
+          sgst_percent: sgst_percent,
+          igst_percent: igst_percent,
+        };
+      });
+      res.json(sendOkResponce(formattedData, null));
+      */
+      res.json(sendOkResponce(data.msg, null));
+    } else {
+      res.json(sendErrorResponce("Subscription not found", null));
+    }
+  } catch (err) {
+    console.error("duplicate_car_subscription error: ", err);
+    res.json(sendErrorResponce(err));
+  }
+};
+
 module.exports = {
   car_in,
   car_subscription,
@@ -1028,4 +1210,5 @@ module.exports = {
   car_advance_amount,
   car_in_out,
   search_car_scan,
+  duplicate_car_subscription,
 };

@@ -30,6 +30,7 @@ const {
   car_advance_amount,
   car_in_out,
   search_car_scan,
+  duplicate_car_subscription,
 } = require("../../controller/api/V9/CarInCarOut.controller");
 const {
   vehicle_wise,
@@ -74,6 +75,7 @@ Api.post("/car/search_car", checkedToken, search_car);
 Api.post("/car/car_subscription", checkedToken, car_subscription);
 Api.post("/car/monthly_car_in", checkedToken, monthly_car_in);
 Api.post("/car/monthly_out_pass", checkedToken, monthly_out_pass);
+Api.post("/car/duplicate_car_subscription", checkedToken, duplicate_car_subscription);
 
 //  ****  End Subscription and Payment Apis    //
 
