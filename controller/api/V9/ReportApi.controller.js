@@ -179,7 +179,7 @@ const detail_report = async (req, res) => {
     var select = `a.receipt_no, a.date_time_in, a.device_id, d.vehicle_name, a.vehicle_no, b.date_time_out, b.device_id device_id_out, c.base_amt, c.cgst, c.sgst, c.igst, c.paid_amt, c.advance_amt, c.pay_mode, f.operator_name`,
       table_name =
         "td_vehicle_in a, td_vehicle_out b, td_receipt c, md_vehicle d, md_user e, md_operator f",
-      whr = `a.receipt_no=b.receipt_no AND a.receipt_no=c.receipt_no AND a.vehicle_id=d.vehicle_id AND a.user_id_in=e.id AND e.user_id=f.user_id AND a.car_out_flag = 'Y' AND a.intype = '${value.intype}' AND b.date_time_out BETWEEN '${from_date}' AND '${to_date}' AND a.customer_id = '${userData.customer_id}' AND b.user_id = '${value.customerUserName}'`,
+      whr = `a.receipt_no=b.receipt_no AND a.receipt_no=c.receipt_no AND a.vehicle_id=d.vehicle_id AND a.user_id_in=e.id AND e.user_id=f.user_id AND a.car_out_flag = 'Y' AND a.intype = '${value.intype}' AND b.date_time_out BETWEEN '${from_date}' AND '${to_date}' AND a.customer_id = '${userData.customer_id}' ${value.customerUserName ? `AND b.user_id = '${value.customerUserName}'` : ""}`,
       order = "ORDER BY a.receipt_no";
     var data = await db_Select(select, table_name, whr, order);
 
@@ -195,7 +195,79 @@ const detail_report = async (req, res) => {
         advance_amt: Number(row.advance_amt),
       }));
     }
-    res.json(sendOkResponce(data, null));
+
+    // 1) Total car in on that time and user from td_vehicle_in
+    const user_whr_in = value.customerUserName ? `AND user_id_in = '${value.customerUserName}'` : "";
+    const user_whr_out = value.customerUserName ? `AND b.user_id = '${value.customerUserName}'` : "";
+    const intype_whr = value.intype ? `AND intype = '${value.intype}'` : "";
+
+    const [car_in_res, car_out_res, parking_res] = await Promise.all([
+      db_Select(
+        "COUNT(*) as total_car_in",
+        "td_vehicle_in",
+        `customer_id = '${userData.customer_id}' AND date_time_in BETWEEN '${from_date}' AND '${to_date}' ${user_whr_in} ${intype_whr}`,
+        null
+      ),
+      db_Select(
+        "COUNT(b.receipt_no) as total_car_out",
+        "td_vehicle_out b, td_vehicle_in a",
+        `a.receipt_no=b.receipt_no AND a.car_out_flag = 'Y' AND b.date_time_out BETWEEN '${from_date}' AND '${to_date}' AND a.customer_id = '${userData.customer_id}' ${user_whr_out} ${value.intype ? `AND a.intype = '${value.intype}'` : ""}`,
+        null
+      ),
+      db_Select(
+        "COUNT(*) as total_vehicle_in_parking",
+        "td_vehicle_in",
+        `customer_id = '${userData.customer_id}' AND car_out_flag = 'N' AND date_time_in BETWEEN '${from_date}' AND '${to_date}' ${intype_whr}`,
+        null
+      ),
+    ]);
+
+    const total_car_in =
+      car_in_res && car_in_res.msg && car_in_res.msg.length > 0
+        ? Number(car_in_res.msg[0].total_car_in) || 0
+        : 0;
+
+    const total_car_out =
+      car_out_res && car_out_res.msg && car_out_res.msg.length > 0
+        ? Number(car_out_res.msg[0].total_car_out) || 0
+        : (data && data.msg ? data.msg.length : 0);
+
+    // 3) Total collection on that time and user from paid_amt from td_receipt table
+    let total_collection = 0;
+    if (data && data.msg && Array.isArray(data.msg)) {
+      total_collection = data.msg.reduce(
+        (acc, row) => acc + (Number(row.paid_amt) || 0),
+        0
+      );
+    }
+    total_collection = Number(total_collection.toFixed(2));
+
+    // 4) Total vehicle in parking
+    const total_vehicle_in_parking =
+      parking_res && parking_res.msg && parking_res.msg.length > 0
+        ? Number(parking_res.msg[0].total_vehicle_in_parking) || 0
+        : 0;
+
+    // 5) Total vehicle = total_car_out + total_vehicle_in_parking
+    // const total_vehicle = total_car_out + total_vehicle_in_parking;
+
+    const finalData = {
+      suc: data && data.suc !== undefined ? data.suc : 1,
+      msg: data && data.msg ? data.msg : [],
+      summary_data: [
+        {
+          total_car_in: total_car_in,
+          total_car_out: total_car_out,
+          total_collection: total_collection,
+          total_vehicle_in_parking: total_vehicle_in_parking,
+          // vehicle_in_parking: total_vehicle_in_parking,
+          // total_vehicle: total_vehicle,
+        },
+      ],
+      sql: data && data.sql ? data.sql : "",
+    };
+
+    res.json(sendOkResponce(finalData, null));
   } catch (err) {
     res.json(sendErrorResponce(err));
   }
