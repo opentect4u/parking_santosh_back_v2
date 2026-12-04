@@ -530,6 +530,13 @@
                     <input class="form-check-input" type="radio" name="intype" id="monthly" value="M">
                     <span>Monthly</span>
                     </label>
+
+                    <!-- Summary Report checkbox (shown only for Regular) -->
+                    <label class="radio-option-card" for="summaryChk" id="summaryWrapper">
+                    <input class="form-check-input mt-0" type="checkbox" id="summaryChk" value="Y"
+                        style="width: 18px; height: 18px; border: 2px solid #065f46; cursor: pointer;">
+                    <span>Summary Report</span>
+                    </label>
                 </div>
                 </div>
             </div>
@@ -653,6 +660,100 @@
 
                 <!-- <div class="card-body" id="resultDiv"> -->
                 <div class="dateWiseDataTable mt-5" id="resultDiv" style="display: none;">
+                    <!-- Summary Details (shown when "Summary Report" is checked) -->
+                    <div class="row g-3 mb-4 mx-1" id="summaryDiv" style="display: none;">
+                        <div class="col-12">
+                            <h5 class="text-center text-secondary mb-3"><b>Summary Report</b></h5>
+                        </div>
+                        <style>
+                            .sum-card {
+                                position: relative;
+                                display: flex;
+                                align-items: center;
+                                gap: 14px;
+                                padding: 18px 16px;
+                                border-radius: 14px;
+                                background: #ffffff;
+                                border: 1px solid #e2e8f0;
+                                border-left: 5px solid var(--sum-accent);
+                                box-shadow: 0 4px 12px rgba(6, 95, 70, 0.08);
+                                transition: transform .2s ease, box-shadow .2s ease;
+                                height: 100%;
+                                overflow: hidden;
+                            }
+                            .sum-card:hover {
+                                transform: translateY(-3px);
+                                box-shadow: 0 8px 20px rgba(6, 95, 70, 0.16);
+                            }
+                            .sum-card .sum-icon {
+                                flex-shrink: 0;
+                                width: 52px;
+                                height: 52px;
+                                border-radius: 12px;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                font-size: 22px;
+                                color: #ffffff;
+                                background: var(--sum-grad);
+                                box-shadow: 0 4px 10px rgba(6, 95, 70, 0.25);
+                            }
+                            .sum-card .sum-label {
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: #6b7280;
+                                text-transform: uppercase;
+                                letter-spacing: .3px;
+                            }
+                            .sum-card .sum-value {
+                                font-size: 24px;
+                                font-weight: 700;
+                                color: var(--sum-accent);
+                                line-height: 1.2;
+                            }
+                            .sum-card.sum-in      { --sum-accent: #065f46; --sum-grad: linear-gradient(135deg, #3a8b64, #065f46); }
+                            .sum-card.sum-out     { --sum-accent: #047857; --sum-grad: linear-gradient(135deg, #10b981, #047857); }
+                            .sum-card.sum-parking { --sum-accent: #0f766e; --sum-grad: linear-gradient(135deg, #14b8a6, #0f766e); }
+                            .sum-card.sum-collect { --sum-accent: #064e3b; --sum-grad: linear-gradient(135deg, #059669, #022c22); background: #ecfdf5; }
+                        </style>
+                        <div class="col-6 col-md-3">
+                            <div class="sum-card sum-in">
+                                <div class="sum-icon"><i class="fas fa-car"></i></div>
+                                <div>
+                                    <div class="sum-label">Total Car In</div>
+                                    <div class="sum-value" id="sum_car_in">0</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="sum-card sum-out">
+                                <div class="sum-icon"><i class="fas fa-sign-out-alt"></i></div>
+                                <div>
+                                    <div class="sum-label">Total Car Out</div>
+                                    <div class="sum-value" id="sum_car_out">0</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="sum-card sum-parking">
+                                <div class="sum-icon"><i class="fas fa-parking"></i></div>
+                                <div>
+                                    <div class="sum-label">Vehicles In Parking</div>
+                                    <div class="sum-value" id="sum_in_parking">0</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="sum-card sum-collect">
+                                <div class="sum-icon"><i class="fas fa-rupee-sign"></i></div>
+                                <div>
+                                    <div class="sum-label">Total Collection</div>
+                                    <div class="sum-value"><span style="font-size:18px;">₹</span> <span id="sum_collection">0.00</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <h5 class="text-center text-secondary mb-3">
                         <span id="searchCred"></span>
                     </h5>
@@ -1750,6 +1851,17 @@ function updateTotals(base, advance, cgst, sgst, other, total_amt, tot_upi, tot_
                         if (!json) {
                             return [];
                         }
+                        // Fill Summary Details
+                        if ($('#summaryChk').is(':checked') && Array.isArray(json.summary_data) && json.summary_data.length > 0) {
+                            var s = json.summary_data[0];
+                            $('#sum_car_in').text(s.total_car_in || 0);
+                            $('#sum_car_out').text(s.total_car_out || 0);
+                            $('#sum_in_parking').text(s.total_vehicle_in_parking || 0);
+                            $('#sum_collection').text(Number(s.total_collection || 0).toFixed(2));
+                            $('#summaryDiv').show();
+                        } else {
+                            $('#summaryDiv').hide();
+                        }
                         if (json.suc === 1 && Array.isArray(json.msg)) {
                             return json.msg;
                         }
@@ -1764,6 +1876,7 @@ function updateTotals(base, advance, cgst, sgst, other, total_amt, tot_upi, tot_
 
                         d.vehicle_no = $('#vehicleSearch').val();
                         d.intype = $("input[name='intype']:checked").val();
+                        d.summary = $('#summaryChk').is(':checked') ? 'Y' : 'N';
                     },
                     beforeSend: function () {
                         $('#pageLoader').fadeIn();
@@ -1918,8 +2031,28 @@ function updateTotals(base, advance, cgst, sgst, other, total_amt, tot_upi, tot_
 </script>
 
 <script>
+    // "Summary Report" checkbox: visible only for Regular, unchecked by default
     $(document).ready(function () {
-      
+        function toggleSummary() {
+            if ($("input[name='intype']:checked").val() === 'R') {
+                $('#summaryWrapper').show();
+            } else {
+                $('#summaryChk').prop('checked', false);
+                $('#summaryWrapper').hide();
+            }
+            if (!$('#summaryChk').is(':checked')) {
+                $('#summaryDiv').hide();
+            }
+        }
+        $("input[name='intype']").on('change', toggleSummary);
+        $('#summaryChk').on('change', toggleSummary);
+        toggleSummary();
+    });
+</script>
+
+<script>
+    $(document).ready(function () {
+
         $('#custId').on('change', function () {
             var custId = $(this).val();
             if (custId) {
@@ -1959,6 +2092,19 @@ function updateTotals(base, advance, cgst, sgst, other, total_amt, tot_upi, tot_
 </script>
 
 <script>
+    // Returns the Summary Report values shown on screen, or null if "Summary Report" is not checked / not loaded
+    function getSummaryData() {
+        if (!$('#summaryChk').is(':checked') || !$('#summaryDiv').is(':visible')) {
+            return null;
+        }
+        return {
+            total_car_in: $('#sum_car_in').text().trim(),
+            total_car_out: $('#sum_car_out').text().trim(),
+            total_vehicle_in_parking: $('#sum_in_parking').text().trim(),
+            total_collection: $('#sum_collection').text().trim()
+        };
+    }
+
     $("#btnExcel").on("click", function () {
 
         var frm_dt = $("#frm_dt").val();
@@ -1998,6 +2144,22 @@ function updateTotals(base, advance, cgst, sgst, other, total_amt, tot_upi, tot_
 
         let total_base = 0, total_adv = 0, total_cgst = 0, total_sgst = 0, total_paid_amt = 0,
             total_paid = 0, total_cash = 0, total_upi = 0;
+
+        // SUMMARY REPORT (only when "Summary Report" is checked)
+        let summary = getSummaryData();
+        if (summary) {
+            rows.push(["Summary Report"]);
+            rows.push(["Total Car In", "Total Car Out", "Vehicles In Parking", "Total Collection"]);
+            rows.push([
+                Number(summary.total_car_in) || 0,
+                Number(summary.total_car_out) || 0,
+                Number(summary.total_vehicle_in_parking) || 0,
+                Number(summary.total_collection) || 0
+            ]);
+            rows.push([]);
+            rows.push([$('#searchCred').text().trim() || "Detail Report"]);
+        }
+        let headerRowNo = rows.length + 1; // Excel row number of the detail header
 
         // HEADER
         rows.push([
@@ -2076,7 +2238,7 @@ function updateTotals(base, advance, cgst, sgst, other, total_amt, tot_upi, tot_
 
         // FORCE COLUMN B (Receipt No) AS TEXT
         let totalRows = rows.length;
-        for (let i = 2; i <= totalRows; i++) {
+        for (let i = headerRowNo + 1; i <= totalRows; i++) {
             let cellRef = "B" + i;   // B2, B3, B4...
             if (worksheet[cellRef]) {
                 worksheet[cellRef].z = "@"; // force text format
@@ -2202,6 +2364,29 @@ function updateTotals(base, advance, cgst, sgst, other, total_amt, tot_upi, tot_
         WindowObject.document.writeln('<!DOCTYPE html><html><head><title>Print Report</title>');
         WindowObject.document.writeln('<style>@media print { @page { size: landscape; margin: 1cm; } }</style>');
         WindowObject.document.writeln('</head><body onload="window.print(); setTimeout(function(){ window.close(); }, 500);">');
+
+        // SUMMARY REPORT (only when "Summary Report" is checked)
+        let summary = getSummaryData();
+        if (summary) {
+            WindowObject.document.writeln(`
+                <h3 style="text-align:center; font-family: Arial, sans-serif; margin-bottom:8px;">Summary Report</h3>
+                <table border="1" cellpadding="6" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 12px; text-align: center; font-family: Arial, sans-serif; margin-bottom: 18px;">
+                    <thead>
+                        <tr style="background-color: #065f46; color: #ffffff; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                            <th>Total Car In</th><th>Total Car Out</th><th>Vehicles In Parking</th><th>Total Collection</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="font-weight: bold; font-size: 14px;">
+                            <td>${summary.total_car_in}</td>
+                            <td>${summary.total_car_out}</td>
+                            <td>${summary.total_vehicle_in_parking}</td>
+                            <td>₹ ${summary.total_collection}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            `);
+        }
 
         let searchCred = document.getElementById('searchCred') ? document.getElementById('searchCred').innerText : 'Detail Report';
         WindowObject.document.writeln('<h3 style="text-align:center; font-family: Arial, sans-serif;">' + searchCred + '</h3>');

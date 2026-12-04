@@ -140,7 +140,6 @@ reportRouter.post(
         order = "ORDER BY a.receipt_no";
       var res_dt = await db_Select(select, table_name, whr, order);
       console.log(res_dt);
-      res.send(res_dt);
     } else {
       var select = `a.receipt_no, a.date_time_in, a.device_id, d.vehicle_name, a.vehicle_no, b.date_time_out, b.device_id device_id_out, c.base_amt, c.advance_amt, c.cgst, c.sgst, c.paid_amt, c.pay_mode, f.operator_name`,
         table_name =
@@ -149,8 +148,77 @@ reportRouter.post(
         order = "ORDER BY a.receipt_no";
       var res_dt = await db_Select(select, table_name, whr, order);
       console.log(res_dt);
-      res.send(res_dt);
     }
+
+    // ===== SUMMARY DATA (only when "Summary Report" is checked: summary = 'Y') =====
+    // customer_id wise, intype fixed to 'R' (Regular), collection always for All pay modes
+    if (data.summary !== "Y") {
+      return res.send(res_dt);
+    }
+
+    const intype_whr = `AND intype = 'R'`;
+
+    const [car_in_res, car_out_res, parking_res, collection_res] = await Promise.all([
+      // 1) Total car in
+      db_Select(
+        "COUNT(*) as total_car_in",
+        "td_vehicle_in",
+        `customer_id = '${data.custId}' AND date_time_in BETWEEN '${data.frm_dt}' AND '${data.to_dt}' ${intype_whr}`,
+        null
+      ),
+      // 2) Total car out
+      db_Select(
+        "COUNT(b.receipt_no) as total_car_out",
+        "td_vehicle_out b, td_vehicle_in a",
+        `a.receipt_no=b.receipt_no AND a.car_out_flag = 'Y' AND b.date_time_out BETWEEN '${data.frm_dt}' AND '${data.to_dt}' AND a.customer_id = '${data.custId}' AND a.intype = 'R'`,
+        null
+      ),
+      // 4) Total vehicle still in parking
+      db_Select(
+        "COUNT(*) as total_vehicle_in_parking",
+        "td_vehicle_in",
+        `customer_id = '${data.custId}' AND car_out_flag = 'N' AND date_time_in BETWEEN '${data.frm_dt}' AND '${data.to_dt}' ${intype_whr}`,
+        null
+      ),
+      // 3) Total collection (All pay modes) - same rows as the report, without pay_mode filter
+      db_Select(
+        "IFNULL(SUM(c.paid_amt), 0) as total_collection",
+        "td_vehicle_in a, td_vehicle_out b, td_receipt c, md_vehicle d, md_user e, md_operator f",
+        `a.receipt_no=b.receipt_no AND a.receipt_no=c.receipt_no AND a.vehicle_id=d.vehicle_id AND a.user_id_in=e.id AND e.user_id=f.user_id AND a.car_out_flag = 'Y' AND a.intype = 'R' AND b.date_time_out BETWEEN '${data.frm_dt}' AND '${data.to_dt}' AND a.customer_id = '${data.custId}'`,
+        null
+      ),
+    ]);
+
+    const total_car_in =
+      car_in_res && car_in_res.msg && car_in_res.msg.length > 0
+        ? Number(car_in_res.msg[0].total_car_in) || 0
+        : 0;
+
+    const total_car_out =
+      car_out_res && car_out_res.msg && car_out_res.msg.length > 0
+        ? Number(car_out_res.msg[0].total_car_out) || 0
+        : (res_dt && Array.isArray(res_dt.msg) ? res_dt.msg.length : 0);
+
+    const total_collection =
+      collection_res && collection_res.msg && collection_res.msg.length > 0
+        ? Number((Number(collection_res.msg[0].total_collection) || 0).toFixed(2))
+        : 0;
+
+    const total_vehicle_in_parking =
+      parking_res && parking_res.msg && parking_res.msg.length > 0
+        ? Number(parking_res.msg[0].total_vehicle_in_parking) || 0
+        : 0;
+
+    res_dt.summary_data = [
+      {
+        total_car_in: total_car_in,
+        total_car_out: total_car_out,
+        total_collection: total_collection,
+        total_vehicle_in_parking: total_vehicle_in_parking,
+      },
+    ];
+
+    res.send(res_dt);
   },
 );
 
