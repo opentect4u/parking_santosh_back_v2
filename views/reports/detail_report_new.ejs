@@ -743,7 +743,18 @@
                                 </div>
                             </div>
                         </div>
+
                         <div class="col-6 col-md-3">
+                            <div class="sum-card sum-parking">
+                                <div class="sum-icon"><i class="fas fa-parking"></i></div>
+                                <div>
+                                    <div class="sum-label">Available In Parking</div>
+                                    <div class="sum-value" id="sum_available_parking">0</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-6 col-md-3 mt-3">
                             <div class="sum-card sum-collect">
                                 <div class="sum-icon"><i class="fas fa-rupee-sign"></i></div>
                                 <div>
@@ -1857,6 +1868,8 @@ function updateTotals(base, advance, cgst, sgst, other, total_amt, tot_upi, tot_
                             $('#sum_car_in').text(s.total_car_in || 0);
                             $('#sum_car_out').text(s.total_car_out || 0);
                             $('#sum_in_parking').text(s.total_vehicle_in_parking || 0);
+                            // Available In Parking = Vehicles In Parking + Total Car Out
+                            $('#sum_available_parking').text((Number(s.total_vehicle_in_parking) || 0) + (Number(s.total_car_out) || 0));
                             $('#sum_collection').text(Number(s.total_collection || 0).toFixed(2));
                             $('#summaryDiv').show();
                         } else {
