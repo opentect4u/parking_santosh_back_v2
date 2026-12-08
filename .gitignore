@@ -1,5 +1,6 @@
 /node_modules
 /config
+/log
 package-lock.json
 web.config
 index.html
