@@ -48,7 +48,7 @@
   var cust_list = <%- JSON.stringify(customer) %>;
   var rate_type_modal = [{ id: 'D', name: 'Hourly', key: 'H' }, { id: 'F', name: 'Fixed', key: 'F' }];
 
-  function changeProcess_2(cust_id) {
+  function changeProcess_monthly(cust_id) {
     var cust_dtls = cust_list.filter(dt => dt.customer_id == cust_id);
     var filter_rate = rate_type_modal.filter(dt => dt.id == cust_dtls[0].dev_mod);
     $('#rate_name').empty();
@@ -91,7 +91,7 @@
     // Superadmin: fetch vehicles when dropdown changes
     $('#cust_name_monthly').on('change', function () {
       var cust_id = $(this).val();
-      changeProcess_2(cust_id);
+      changeProcess_monthly(cust_id);
     });
 
     // Admin: fetch vehicles automatically based on user.userData.customer_id
@@ -104,7 +104,7 @@
          <input type="text" class="form-control" value="<%= user.userData.customer_name %>" readonly>`
       );
 
-      changeProcess_2(admin_cust_id);
+      changeProcess_monthly(admin_cust_id);
     <% } else { %>
       // Superadmin: populate location dropdown from server
       $.ajax({

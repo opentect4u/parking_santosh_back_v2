@@ -1,0 +1,253 @@
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-body">
+          <h3 class="card-title"><i class="fas fa-exclamation-triangle text-warning"></i> Sync Exceptions</h3>
+          <p class="text-muted mb-0">
+            Records sent by the offline phones that the server could not accept as they were, or saved with a note.
+            Check each one, correct the data if needed, then mark it resolved.
+          </p>
+
+          <div class="row mt-4 dateCalenderField">
+            <div class="col-md-3">
+              <div class="form-group text-dark">
+                <label for="cust_id">Location</label>
+                <select name="cust_id" class="form-control" id="cust_id">
+                  <% if (!local_admin) { %><option value="">All locations</option><% } %>
+                  <% customer.forEach(dt => { %>
+                    <option value="<%= dt.customer_id %>"><%= dt.customer_name %></option>
+                  <% }) %>
+                </select>
+              </div>
+            </div>
+            <div class="col-md-2">
+              <div class="form-group text-dark">
+                <label for="frm_dt">From Date</label>
+                <input type="date" id="frm_dt" class="form-control">
+              </div>
+            </div>
+            <div class="col-md-2">
+              <div class="form-group text-dark">
+                <label for="to_dt">To Date</label>
+                <input type="date" id="to_dt" class="form-control">
+              </div>
+            </div>
+            <div class="col-md-2">
+              <div class="form-group text-dark">
+                <label for="reason">Reason</label>
+                <select id="reason" class="form-control">
+                  <option value="">All reasons</option>
+                  <% reason_codes.forEach(c => { %>
+                    <option value="<%= c %>"><%= c.replace(/_/g, ' ') %></option>
+                  <% }) %>
+                </select>
+              </div>
+            </div>
+            <div class="col-md-2">
+              <div class="form-group text-dark">
+                <label for="resolved">Status</label>
+                <select id="resolved" class="form-control">
+                  <option value="N">Open</option>
+                  <option value="Y">Resolved</option>
+                  <option value="">All</option>
+                </select>
+              </div>
+            </div>
+            <div class="col-md-1 searchBtnDataWis">
+              <button type="button" class="btn waves-effect waves-light btn-rounded btn-outline-primary" id="btnSubmit">Search</button>
+            </div>
+          </div>
+
+          <div id="resultDiv">
+            <h4 class="card-title text-center"><span id="searchCred"></span></h4>
+            <div class="table-responsive">
+              <table class="table table-bordered" id="excTable">
+                <thead class="thead-dark">
+                  <tr>
+                    <th>#</th>
+                    <th>Date</th>
+                    <th>Location</th>
+                    <th>Reason</th>
+                    <th>Record</th>
+                    <th>Operator / Device</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail: incoming / existing / expected side by side -->
+<div class="modal fade" id="excModal" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-xl" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="excTitle">Exception</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <p id="excReason" class="mb-1"></p>
+        <p id="excMeta" class="text-muted small"></p>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered" id="excCompare">
+            <thead class="thead-light">
+              <tr><th>Field</th><th>Incoming (from phone)</th><th>Existing (on server)</th><th>Expected (server calculation)</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="text-muted small mb-0">Fields that differ are highlighted.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-success" id="btnResolve">Mark Resolved</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  #excCompare td.diff { background: #fff3cd; font-weight: 600; }
+  #excCompare td { word-break: break-all; }
+  .exc-code { font-family: monospace; font-size: 12px; }
+</style>
+
+<script>
+  var excRows = [];
+  var excCurrent = null;
+
+  function esc(v) {
+    if (v === null || v === undefined) return '';
+    return String(v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function kindLabel(r) {
+    var k = { IN: 'Vehicle In', OUT: 'Vehicle Out', SUB: 'Subscription' }[r.kind] || r.kind || r.table_name;
+    return esc(k) + '<br><span class="exc-code">' + esc(r.trans_id) + '</span>';
+  }
+
+  function loadExceptions() {
+    $.ajax({
+      method: 'POST',
+      url: '/superadmin/sync_exceptions/list',
+      data: {
+        cust_id: $('#cust_id').val(),
+        frm_dt: $('#frm_dt').val(),
+        to_dt: $('#to_dt').val(),
+        reason: $('#reason').val(),
+        resolved: $('#resolved').val()
+      },
+      dataType: 'json',
+      beforeSend: function () { $('.preloader').fadeIn(); },
+      success: function (res) {
+        var body = $('#excTable tbody').empty();
+        if (!res || res.suc <= 0) {
+          body.append('<tr><td colspan="8" class="text-center text-danger">' + esc(res && res.msg) + '</td></tr>');
+          return;
+        }
+        excRows = res.msg;
+        $('#searchCred').text(excRows.length + ' exception(s)');
+        if (!excRows.length) {
+          body.append('<tr><td colspan="8" class="text-center">No exceptions found.</td></tr>');
+          return;
+        }
+        excRows.forEach(function (r, i) {
+          var status = r.resolved_flag === 'Y'
+            ? '<span class="badge badge-success">Resolved</span><br><small>' + esc(r.resolved_by) + '<br>' + esc(r.resolved_at) + '</small>'
+            : '<span class="badge badge-warning">Open</span>';
+          body.append(
+            '<tr>' +
+              '<td>' + (i + 1) + '</td>' +
+              '<td>' + esc(r.created_at) + '</td>' +
+              '<td>' + esc(r.customer_name || r.customer_id) + '</td>' +
+              '<td><b>' + esc(r.code.replace(/_/g, ' ')) + '</b><br><small>' + esc(r.message) + '</small></td>' +
+              '<td>' + kindLabel(r) + '</td>' +
+              '<td>' + esc(r.operator_name || r.user_id) + '<br><small class="exc-code">' + esc(r.device_id) + '</small></td>' +
+              '<td>' + status + '</td>' +
+              '<td><button type="button" class="btn btn-sm btn-outline-primary" onclick="showException(' + i + ')">View</button></td>' +
+            '</tr>'
+          );
+        });
+      },
+      error: function () {
+        $('#excTable tbody').html('<tr><td colspan="8" class="text-center text-danger">Could not load the sync exceptions.</td></tr>');
+      },
+      complete: function () { $('.preloader').fadeOut(); }
+    });
+  }
+
+  // Flatten one side into { field: value }. The OUT "in" part (the IN data from the QR) is prefixed "in.".
+  function flat(obj, prefix, out) {
+    out = out || {};
+    if (!obj) return out;
+    Object.keys(obj).forEach(function (k) {
+      var v = obj[k];
+      if (v !== null && typeof v === 'object') flat(v, prefix + k + '.', out);
+      else out[prefix + k] = v;
+    });
+    return out;
+  }
+
+  function showException(i) {
+    var r = excRows[i];
+    excCurrent = r;
+    $('#excTitle').text((r.code || '').replace(/_/g, ' ') + ' (#' + r.id + ')');
+    $('#excReason').html('<b>' + esc(r.message) + '</b>');
+    $('#excMeta').text(
+      'Location: ' + (r.customer_name || r.customer_id) + ' | Record: ' + (r.kind || r.table_name) + ' ' + r.trans_id +
+      ' | Operator: ' + (r.operator_name || r.user_id || '-') + ' | Device: ' + (r.device_id || '-') + ' | Received: ' + r.created_at +
+      (r.resolved_flag === 'Y' ? ' | Resolved by ' + r.resolved_by + ' at ' + r.resolved_at : '')
+    );
+    var inc = flat(r.incoming.row, '', {});
+    flat(r.incoming.in, 'in.', inc);
+    var ex = flat(r.existing, '', {});
+    var exp = flat(r.expected, '', {});
+    var keys = [];
+    [inc, ex, exp].forEach(function (o) { Object.keys(o).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); }); });
+    var body = $('#excCompare tbody').empty();
+    if (!keys.length) body.append('<tr><td colspan="4" class="text-center">No data was stored with this exception.</td></tr>');
+    keys.forEach(function (k) {
+      var vals = [inc[k], ex[k], exp[k]];
+      var present = vals.filter(function (v) { return v !== undefined; }).map(String);
+      var differs = present.length > 1 && present.some(function (v) { return v !== present[0]; });
+      var tds = vals.map(function (v) {
+        return '<td class="' + (differs && v !== undefined ? 'diff' : '') + '">' + (v === undefined ? '' : esc(v)) + '</td>';
+      }).join('');
+      body.append('<tr><td><b>' + esc(k) + '</b></td>' + tds + '</tr>');
+    });
+    $('#btnResolve').toggle(r.resolved_flag !== 'Y');
+    $('#excModal').modal('show');
+  }
+
+  $('#btnResolve').on('click', function () {
+    if (!excCurrent) return;
+    if (!confirm('Mark exception #' + excCurrent.id + ' as resolved?')) return;
+    $.ajax({
+      method: 'POST',
+      url: '/superadmin/sync_exceptions/resolve',
+      data: { id: excCurrent.id },
+      dataType: 'json',
+      success: function (res) {
+        alert(res.msg);
+        if (res.suc > 0) {
+          $('#excModal').modal('hide');
+          loadExceptions();
+        }
+      },
+      error: function () { alert('Could not mark it resolved.'); }
+    });
+  });
+
+  $('#btnSubmit').on('click', loadExceptions);
+  $(document).ready(loadExceptions);
+</script>

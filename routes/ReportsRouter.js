@@ -1188,8 +1188,9 @@ reportRouter.post(
 
       const frmDt = normalizeDateTime(data.frm_dt, false);
       const toDt = normalizeDateTime(data.to_dt, true);
-      // filter by subscription end date range for upcoming expiries
-      let where = `end_date BETWEEN '${frmDt}' AND '${toDt}'`;
+      // subscriptions SOLD in the range (created_at, IST), same as the Excel export.
+      // It used end_date, so a subscription sold today (ending next month) never showed for today's dates.
+      let where = `created_at BETWEEN '${frmDt}' AND '${toDt}'`;
 
       if (data.custId) {
         where += ` AND customer_id='${data.custId}'`;
@@ -1220,9 +1221,10 @@ reportRouter.post(
       );
       const totalRecords = totalRec.suc > 0 ? totalRec.msg[0].count : 0;
 
-      const orderLimit = `ORDER BY DATEDIFF(end_date, CURDATE()) ASC, end_date ASC LIMIT ${start}, ${length}`;
+      const orderLimit = `ORDER BY DATEDIFF(end_date, CURDATE()) ASC, end_date ASC, id ASC LIMIT ${start}, ${length}`;
       const res_dt = await db_Select(select, table_name, where, orderLimit);
 
+      // page totals: the SAME rows as the page shown (same order and limit)
       const totalsQuery = await db_Select_Sqery(
         `
           SELECT
@@ -1238,8 +1240,7 @@ reportRouter.post(
             SELECT base_amt, cgst, sgst, igst, paid_amt, pay_mode
             FROM ${table_name}
             WHERE ${where}
-            ORDER BY created_at DESC
-            LIMIT ${start}, ${length}
+            ${orderLimit}
           ) AS t
         `,
       );

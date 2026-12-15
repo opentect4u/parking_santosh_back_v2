@@ -9,6 +9,7 @@ const { Api: v5Api } = require('./routes/V5/Api.routes');
 const { Api: v6Api } = require('./routes/V6/Api.routes');
 const { Api: v8Api } = require('./routes/V8/Api.routes');
 const { Api: v9Api } = require('./routes/V9/Api.routes');
+const { Api: v10Api } = require('./routes/V10/Api.routes');
 
 const { Customer } = require('./routes/Customer.routes');
 const { reportRouter } = require('./routes/ReportsRouter');
@@ -99,6 +100,7 @@ app.use('/v5/api', v5Api);
 app.use('/v6/api', v6Api);
 app.use('/v8/api', v8Api);
 app.use('/v9/api', v9Api);
+app.use('/v10/api', v10Api);
 
 app.get('/', (req, res) => {
   res.redirect('/superadmin_login');

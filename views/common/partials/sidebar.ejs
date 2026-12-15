@@ -310,6 +310,9 @@
               <a href="/report/upcoming_subscription_expiry" class="sidebar-link"
                 ><span class="hide-menu">Upcoming Subscription Expiry </span></a>
             </li>
+            <li class="sidebar-item">
+              <a href="/superadmin/sync_exceptions" class="sidebar-link"><span class="hide-menu">Sync Exceptions</span></a>
+            </li>
             </ul>
           </li>
 
@@ -492,6 +495,25 @@
                                           </li>
                                           <% } %>
 
+                    <li class="sidebar-item">
+                      <a href="/superadmin/sync_exceptions" class="sidebar-link"><span class="hide-menu">Sync Exceptions</span></a>
+                    </li>
+                  </ul>
+                </li>
+                <% } else { %>
+                <!-- No report permission: still show the menu, with only Sync Exceptions -->
+                <li class="nav-small-cap" style="font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 1.5px; padding: 20px 0 10px 28px;">
+                  <span class="hide-menu">Reports</span>
+                </li>
+                <li class="sidebar-item">
+                  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+                    <i data-feather="file-text" class="feather-icon"></i>
+                    <span class="hide-menu">New Reports</span>
+                  </a>
+                  <ul aria-expanded="false" class="collapse first-level base-level-line">
+                    <li class="sidebar-item">
+                      <a href="/superadmin/sync_exceptions" class="sidebar-link"><span class="hide-menu">Sync Exceptions</span></a>
+                    </li>
                   </ul>
                 </li>
                 <% } %>

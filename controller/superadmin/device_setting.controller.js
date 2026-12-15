@@ -273,7 +273,14 @@ redirection_flag='${
         `${user_name} Updated Operator [CustID: ${value.cust_id}, ID: ${value.id}] Fields changed: ${changes.join(", ")}`,
       );
       // req.session.force_logout_tokens = tokens;
-      req.flash("success", "Updated successful. All users logged out.");
+      // Firebase switch: config/firebase.js
+      const firebaseOn = admin.sendEnabled !== false;
+      req.flash(
+        "success",
+        firebaseOn
+          ? "Updated successful. All users logged out."
+          : "Updated successful. Firebase is OFF, so no user was logged out.",
+      );
 
       let users = await db_Select(
         "user_id,device_id,fcm_token",
@@ -284,7 +291,7 @@ redirection_flag='${
 
       // let tokens = [];
 
-      if (users && users.msg && Array.isArray(users.msg)) {
+      if (firebaseOn && users && users.msg && Array.isArray(users.msg)) {
         for (let user of users.msg) {
           if (user.fcm_token) {
             // console.log(user.fcm_token,'ki');
