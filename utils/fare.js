@@ -148,8 +148,10 @@ function calculatePrice(hours, heyData) {
  * rates: all slabs of the vehicle (night_day_flag O rows; N rows are filtered out like the app does).
  */
 function hourlyPrice(rates, inMs, outMs, daywise, oneDayRate, rateFlag) {
-  const minutes = Math.ceil((outMs - inMs) / (1000 * 60));
-  const hoursNormal = Math.ceil((outMs - inMs) / (1000 * 60 * 60));
+  // Owner's rule (2026-12-16): leftover seconds are not charged; the fee uses the same whole minutes as DURATION.
+  // 24h 0m 18s = 24 h (44), 24h 1m = next day (91). A stay under 1 minute still counts as 1 minute.
+  const minutes = Math.max(1, Math.floor((outMs - inMs) / (1000 * 60)));
+  const hoursNormal = Math.ceil(minutes / 60);
   const onlyHourly = rates.filter((r) => r.night_day_flag !== 'N');
   if (daywise == 'Y' && rateFlag == 'newRate') return calculatePrice_Daywise(minutes, onlyHourly, oneDayRate);
   if (daywise == 'Y' && rateFlag == 'customeRate') return calculateCustomePrice_Daywise(minutes, onlyHourly, oneDayRate);

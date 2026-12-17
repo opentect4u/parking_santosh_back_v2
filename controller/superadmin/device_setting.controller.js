@@ -1,5 +1,6 @@
 const Joi = require("joi");
 const dateFormat = require("dateformat");
+const { escape } = require("mysql2");
 const { db_Select, db_Insert } = require("../../model/Master.model");
 const { getAllCustomerList } = require("./customer.controller");
 const logger = require("../../model/LoggerModel");
@@ -142,6 +143,27 @@ const save_device = async (req, res) => {
     }
     var user_name = req.session.user.userData.user_name;
     const datetime = dateFormat(new Date(), "yyyy-mm-dd HH:MM:ss");
+
+    // ===== new device: same Device ID must not exist twice in one location =====
+    // (app login needs exactly one md_setting row per location + device)
+    if (!(value.id > 0)) {
+      value.app_id = String(value.app_id || "").trim();
+      const duplicate = await db_Select(
+        "a.setting_id, b.customer_name",
+        "md_setting a LEFT JOIN md_customer b ON a.customer_id = b.customer_id",
+        `a.customer_id = ${escape(value.cust_id)} AND TRIM(a.app_id) = ${escape(value.app_id)}`,
+        "LIMIT 1",
+      );
+      if (duplicate.suc == 0) throw new Error(duplicate.msg);
+      if (duplicate.msg.length > 0) {
+        const location = duplicate.msg[0].customer_name || "this location";
+        req.flash(
+          "error",
+          `Device ID ${value.app_id} already exists in ${location}. Device not added.`,
+        );
+        return res.redirect("/superadmin/device_setting");
+      }
+    }
 
     // ===== old data (for logging if update) =====
     let oldData = null;
