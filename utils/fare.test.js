@@ -147,6 +147,20 @@ test('sameMoney compares to the paisa', () => {
   assert.ok(!fare.sameMoney({ paid_amt: 18 }, { paid_amt: 18.01 }));
 });
 
+// ---------- whole minutes (owner's rule, 2026-12-16) ----------
+test('leftover seconds are not charged: 24h 0m 18s = 44, 24h 1m = 91', () => {
+  const R = [r(38, 0, 2, 6, 'O'), r(39, 2, 6, 4, 'O'), r(40, 6, 12, 2, 'O'), r(42, 12, 20, 20, 'O'), r(41, 20, 24, 12, 'O'), r(1262, 24, 9999, 47, 'N')];
+  const at = (daywise, outTime) => fare.parkingFee({ allRates: R, daywise, inTime: '2026-12-15 12:25:41', outTime, setting: NO_GRACE }).price;
+  assert.equal(at('Y', '2026-12-16 12:25:59'), 44);
+  assert.equal(at('Y', '2026-12-16 12:26:40'), 44);
+  assert.equal(at('Y', '2026-12-16 12:26:41'), 91);
+  assert.equal(at('Y', '2026-12-17 12:25:59'), 91);  // 48h 0m
+  assert.equal(at('Y', '2026-12-17 12:26:41'), 138); // 48h 1m
+  assert.equal(at('N', '2026-12-15 14:25:59'), 6);   // 2h 0m, normal mode
+  assert.equal(at('N', '2026-12-15 14:26:41'), 10);  // 2h 1m
+  assert.equal(at('Y', '2026-12-15 12:25:50'), 6);   // under 1 minute: first slab, as before
+});
+
 // ---------- differential test against the ORIGINAL app code ----------
 test('same price as the original app HourlyPriceCalculate on 20,000 random stays', () => {
   const appFile = path.join(__dirname, '../../SANTHOS_PARK_PARKING_DUAL/src/hooks/useHourlyPriceCalculate.js');
@@ -167,8 +181,9 @@ test('same price as the original app HourlyPriceCalculate on 20,000 random stays
     const daywise = rnd(2) ? 'Y' : 'N';
     const inMs = fare.parseIst(IN) + rnd(86400) * 1000;
     const outMs = inMs + rnd(5 * 24 * 60) * 60000 + rnd(60000);
+    const wholeMs = inMs + Math.max(1, Math.floor((outMs - inMs) / 60000)) * 60000; // seconds are not charged (2026-12-16)
     const { rates, oneDayRate, rateFlag } = fare.pickRates(all, daywise);
-    const want = original(rates, new Date(inMs), new Date(outMs).toISOString(), daywise, oneDayRate, rateFlag);
+    const want = original(rates, new Date(inMs), new Date(wholeMs).toISOString(), daywise, oneDayRate, rateFlag);
     const got = fare.hourlyPrice(rates, inMs, outMs, daywise, oneDayRate, rateFlag);
     assert.equal(got, want, `case ${i}: daywise=${daywise} minutes=${(outMs - inMs) / 60000}`);
   }
