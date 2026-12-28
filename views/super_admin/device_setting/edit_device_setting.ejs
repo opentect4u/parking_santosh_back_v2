@@ -191,13 +191,22 @@
                 </div>
               </div>
 
+              <div class="col-md-3">
+                <label for="dev_type" class="form-label">Device Type</label>
+                <select name="dev_type" class="form-control" id="dev_type">
+                  <option value="H" <% if (data[0].device_type==='H' ) { %>selected<% } %>>Handheld Device</option>
+                  <option value="M" <% if (data[0].device_type==='M' ) { %>selected<% } %>>Mobile Device</option>
+                  <option value="O" <% if (data[0].device_type==='O' ) { %>selected<% } %>>Other Device</option>
+                </select>
+              </div>
+
               <!-- <div class="col-md-3">
                 <label for="dev_type" class="form-label">Device Type</label>
-                <select name="dev_type" class="form-control" id="dev_type" disabled>
-                  <option value="H" <% if (data[0].device_type==='H' ) { %>selected<% } %>>Handheld Device</option>
+                <select name="dev_type" class="form-control" id="dev_type">
+                  <option value="H" <% if (data[0].device_type==='M' ) { %>selected<% } %>>Handheld Device</option>
                 </select>
-              </div> -->
-              <input type="hidden" name="dev_type" value="M">
+              </div>
+              <input type="hidden" name="dev_type" value="M"> -->
 
               <!-- More Toggle Fields -->
               <div class="col-md-3">

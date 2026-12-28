@@ -1,6 +1,5 @@
 const Joi = require("joi");
 const dateFormat = require("dateformat");
-const { escape } = require("mysql2");
 const { db_Select, db_Insert } = require("../../model/Master.model");
 const { getAllCustomerList } = require("./customer.controller");
 const logger = require("../../model/LoggerModel");
@@ -144,27 +143,6 @@ const save_device = async (req, res) => {
     var user_name = req.session.user.userData.user_name;
     const datetime = dateFormat(new Date(), "yyyy-mm-dd HH:MM:ss");
 
-    // ===== new device: same Device ID must not exist twice in one location =====
-    // (app login needs exactly one md_setting row per location + device)
-    if (!(value.id > 0)) {
-      value.app_id = String(value.app_id || "").trim();
-      const duplicate = await db_Select(
-        "a.setting_id, b.customer_name",
-        "md_setting a LEFT JOIN md_customer b ON a.customer_id = b.customer_id",
-        `a.customer_id = ${escape(value.cust_id)} AND TRIM(a.app_id) = ${escape(value.app_id)}`,
-        "LIMIT 1",
-      );
-      if (duplicate.suc == 0) throw new Error(duplicate.msg);
-      if (duplicate.msg.length > 0) {
-        const location = duplicate.msg[0].customer_name || "this location";
-        req.flash(
-          "error",
-          `Device ID ${value.app_id} already exists in ${location}. Device not added.`,
-        );
-        return res.redirect("/superadmin/device_setting");
-      }
-    }
-
     // ===== old data (for logging if update) =====
     let oldData = null;
     if (value.id > 0) {
@@ -176,9 +154,12 @@ const save_device = async (req, res) => {
       oldData = existing.msg[0] || null;
     }
 
+    // Device type from the dropdown: 'H' (Handheld), 'M' (Mobile) or 'O' (Other), default 'M'
+    const dev_type = ["H", "M", "O"].includes(value.dev_type) ? value.dev_type : "M";
+
     let fields =
         value.id > 0
-          ? `report_flag='${
+          ? `device_type='${dev_type}',report_flag='${
               value.report_flag == "Y" ? "Y" : "N"
             }',total_collection='${
               value.tot_col == "Y" ? "Y" : "N"
@@ -203,7 +184,7 @@ redirection_flag='${
               value.redirect_flag == "Y" ? "Y" : "N"
             }',gst_flag='${value.gst_flag == "Y" ? "Y" : "N"}',pay_mode_flag='${value.pay_mode_flag == "Y" ? "Y" : "N"}',qr_code_flag='${value.qr_code_flag == "Y" ? "Y" : "N"}',day_wise_rate='${value.day_wise_rate == "Y" ? "Y" : "N"}',modified_by='${value.cust_id}',updated_at='${datetime}'`
           : "(app_id,customer_id,device_type,dev_mod,report_flag,total_collection,adv_pay,adv_value,grace_period_flag,grace_value,start_grace_value,redirection_flag,gst_flag,pay_mode_flag,qr_code_flag,day_wise_rate,created_by,created_at)",
-      values = `('${value.app_id}','${value.cust_id}','M','${
+      values = `('${value.app_id}','${value.cust_id}','${dev_type}','${
         value.dev_mode
       }','${value.report_flag == "Y" ? "Y" : "N"}','${
         value.tot_col == "Y" ? "Y" : "N"
@@ -236,6 +217,9 @@ redirection_flag='${
 
     if (oldData) {
       const changes = [];
+      if (oldData.device_type !== dev_type)
+        changes.push(`device_type: '${oldData.device_type}' → '${dev_type}'`);
+
       if (oldData.report_flag !== (value.report_flag == "Y" ? "Y" : "N"))
         changes.push(
           `report_flag: '${oldData.report_flag}' → '${value.report_flag == "Y" ? "Y" : "N"}'`,
@@ -295,14 +279,7 @@ redirection_flag='${
         `${user_name} Updated Operator [CustID: ${value.cust_id}, ID: ${value.id}] Fields changed: ${changes.join(", ")}`,
       );
       // req.session.force_logout_tokens = tokens;
-      // Firebase switch: config/firebase.js
-      const firebaseOn = admin.sendEnabled !== false;
-      req.flash(
-        "success",
-        firebaseOn
-          ? "Updated successful. All users logged out."
-          : "Updated successful. Firebase is OFF, so no user was logged out.",
-      );
+      req.flash("success", "Updated successful. All users logged out.");
 
       let users = await db_Select(
         "user_id,device_id,fcm_token",
@@ -313,7 +290,7 @@ redirection_flag='${
 
       // let tokens = [];
 
-      if (firebaseOn && users && users.msg && Array.isArray(users.msg)) {
+      if (users && users.msg && Array.isArray(users.msg)) {
         for (let user of users.msg) {
           if (user.fcm_token) {
             // console.log(user.fcm_token,'ki');

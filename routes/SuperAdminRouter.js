@@ -16,7 +16,6 @@ const { VehicleRateRouter } = require('./SuperAdminRouter/VehicleRateRouter');
 const { VehicleRouter } = require('./SuperAdminRouter/VehicleRouter');
 const { View_transRouter } = require('./SuperAdminRouter/View_transRouter');
 const { dbbackupRouter } = require('./SuperAdminRouter/DbBackupRouter');
-const { SyncExceptionRouter } = require('./SuperAdminRouter/SyncExceptionRouter');
 
 SuperAdminRouter.use(LocationRouter);
 SuperAdminRouter.use(SellerRouter);
@@ -34,6 +33,5 @@ SuperAdminRouter.use(dashboardRouter);
 SuperAdminRouter.use(ReportPermitRouter);
 SuperAdminRouter.use(AdminRouter);
 SuperAdminRouter.use(dbbackupRouter);
-SuperAdminRouter.use(SyncExceptionRouter);
 
 module.exports = {SuperAdminRouter}

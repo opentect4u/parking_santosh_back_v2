@@ -473,12 +473,9 @@ const login = async (req, res) => {
                     };
 
                     try {
-                        // Firebase switch: config/firebase.js
-                        if (admin.sendEnabled !== false) {
-                            await admin.messaging().send(message);
-                            forceLogoutMessage = message;
-                            isForceLogout = true;
-                        }
+                        await admin.messaging().send(message);
+                        forceLogoutMessage = message;
+                        isForceLogout = true;
                     } catch (err) {
                         console.error("Error sending FCM:", err);
                     }
